@@ -31,3 +31,4 @@ They do **not** authorize new scope — implement only from `features/feature-*.
 |------|------------|
 | Auth, sessions, protected home | Feature 1 |
 | Named private lists and the lists dashboard | Feature 2 |
+| Private todo items inside a list | Feature 3 |

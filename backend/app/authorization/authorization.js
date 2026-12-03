@@ -44,3 +44,11 @@ export async function getAccessibleListOrNull(req, listId) {
 
   return row ?? null;
 }
+
+export async function getAccessibleTodoOrNull(req, todoId) {
+  const row = await db.todo.findOne({
+    where: { id: todoId, userId: req.user.id },
+  });
+
+  return row ?? null;
+}

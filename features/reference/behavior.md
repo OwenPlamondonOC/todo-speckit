@@ -43,9 +43,22 @@ They do **not** authorize new scope — implement only from `features/feature-*.
 | `GET /todo/lists` returns only the caller's lists, ordered alphabetically by name | List controller | Feature 2 |
 | The home route is one lists view: **My Lists**, **+ New List**, and edit and delete actions on each row. An empty account sees **No lists yet. Create your first list.** | `Dashboard.vue` | Feature 2 |
 
+## Todos
+
+| Rule | Enforcement | Introduced |
+|------|-------------|------------|
+| A todo belongs to one list and one user for its lifetime. Create sets `userId` from the session and `listId` from the owned list in the URL; body `userId` and `listId` are ignored | Todo controller | Feature 3 |
+| New todos are stored with `completed: false` | Todo create | Feature 3 |
+| Reads, updates, and deletes include `userId` from the session. Another user's list or todo is `404`, never `403` | `getAccessibleListOrNull`, `getAccessibleTodoOrNull` | Feature 3 |
+| Todo titles are trimmed. Empty titles are rejected. Titles longer than 255 characters are rejected | Todo controller; add and edit dialogs block an empty title before the request | Feature 3 |
+| Todos for a list are returned incomplete first, then by `createdAt` ascending | Todo list query | Feature 3 |
+| Deleting a list deletes its todos | `List` hasMany `Todo` with `onDelete: CASCADE` | Feature 3 |
+| Each list row has an **Items** control that opens that list's items dialog. **+ Add Item**, edit, and delete run in nested dialogs. An empty list shows **No todos in this list yet.** Completed titles are struck through | `Dashboard.vue` | Feature 3 |
+
 ## Feature provenance
 
 | Area | Introduced |
 |------|------------|
 | Registration, session, route guard | Feature 1 |
 | Private named lists and the lists dashboard | Feature 2 |
+| Private todo items inside a list | Feature 3 |
