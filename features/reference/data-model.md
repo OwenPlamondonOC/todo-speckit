@@ -1,6 +1,6 @@
 # Data Model Reference
 
-**Status:** Feature 1 user and session tables, the Feature 2 `lists` table, and the Feature 3 `todos` table are in force.
+**Status:** Feature 1 user and session tables, the Feature 2 `lists` table, and the Feature 3 `todos` table are in force. Feature 4 reads and updates `users` and adds no columns.
 
 ## Tables
 
@@ -70,3 +70,4 @@ No timestamp columns.
 | `users`, `sessions` | Feature 1 |
 | `lists` | Feature 2 |
 | `todos` | Feature 3 |
+| Profile edits `users.fName`, `lName`, `email`, `username`, and optionally `password`. No new tables or columns | Feature 4 |

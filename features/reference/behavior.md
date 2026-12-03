@@ -28,10 +28,10 @@ They do **not** authorize new scope — implement only from `features/feature-*.
 | Login reuses a non-expired session for that user | `issueSession` | Feature 1 |
 | Client sends `Authorization: Bearer <token>` and stores the auth payload in `localStorage` key `user` | Axios interceptor; login and register views | Feature 1 |
 | Missing, expired, or unknown token → `401` and the client clears `user` and opens login | `authenticate`; Axios response interceptor | Feature 1 |
-| Logout clears the session token, removes `user`, and opens login | Logout controller; MenuBar **Sign out** | Feature 1 |
+| Logout clears the session token, removes `user`, and opens login | Logout controller; profile dropdown **Log out** | Feature 1; menu entry moved in Feature 4 |
 | Login and register are public. Every other route requires a session | Router `beforeEach` | Feature 1 |
 | A signed-in user who opens login is sent home | Router `beforeEach` | Feature 1 |
-| `MenuBar` shows the signed-in user's name and **Sign out**, and is hidden on login and register | `App.vue`, `MenuBar.vue` | Feature 2 |
+| `MenuBar` is hidden on login and register. Signed-in routes show a user icon. The menu bar has no **Sign out** button | `App.vue`, `MenuBar.vue` | Feature 2 shell; Feature 4 replaces the name and **Sign out** |
 
 ## Lists
 
@@ -55,6 +55,19 @@ They do **not** authorize new scope — implement only from `features/feature-*.
 | Deleting a list deletes its todos | `List` hasMany `Todo` with `onDelete: CASCADE` | Feature 3 |
 | Each list row has an **Items** control that opens that list's items dialog. **+ Add Item**, edit, and delete run in nested dialogs. An empty list shows **No todos in this list yet.** Completed titles are struck through | `Dashboard.vue` | Feature 3 |
 
+## Profile
+
+| Rule | Enforcement | Introduced |
+|------|-------------|------------|
+| A user may read and update only their own profile. Another user's id is `404`, never `403` | `getAccessibleUserOrNull` | Feature 4 |
+| Profile fields are trimmed. Username is stored lowercase. Empty required strings are rejected. Email uses the same pattern as registration | User controller; edit dialog `emailRules` | Feature 4 |
+| Password on profile update is optional. A non-blank password must be at least 8 characters and is hashed. Omitting it leaves the current hash | User controller | Feature 4 |
+| `role` is returned and is not editable from the profile form | User controller ignores body `role` | Feature 4 |
+| The user icon opens a dropdown with full name, username, email, **Edit Profile**, and **Log out** | `MenuBar.vue` | Feature 4 |
+| A successful profile save refreshes `localStorage` key `user` (keeping the session token) and dispatches `user-logged-in` | `MenuBar.vue` | Feature 4 |
+| Edit Profile blocks an invalid email, a password shorter than 8 characters, and a confirmation that does not match before the request | Edit dialog rules | Feature 4 |
+| An API error on save stays in the open dialog inside `<v-alert type="error">` | `MenuBar.vue` | Feature 4 |
+
 ## Feature provenance
 
 | Area | Introduced |
@@ -62,3 +75,4 @@ They do **not** authorize new scope — implement only from `features/feature-*.
 | Registration, session, route guard | Feature 1 |
 | Private named lists and the lists dashboard | Feature 2 |
 | Private todo items inside a list | Feature 3 |
+| Self-only profile view, edit, and logout from the menu | Feature 4 |

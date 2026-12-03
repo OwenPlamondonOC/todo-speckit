@@ -1,6 +1,6 @@
 # API Reference
 
-**Status:** Feature 1 auth, Feature 2 list CRUD, and Feature 3 todo items are in force.
+**Status:** Feature 1 auth, Feature 2 list CRUD, Feature 3 todo items, and Feature 4 profile read/update are in force.
 
 Base path: `/todo` (see `backend/server.js`). Authenticated routes require `Authorization: Bearer <token>`.
 
@@ -20,6 +20,8 @@ Base path: `/todo` (see `backend/server.js`). Authenticated routes require `Auth
 | `POST` | `/todo/lists/:listId/todos` | Yes | Add a todo to a list owned by the caller |
 | `PUT` | `/todo/todos/:id` | Yes | Update the title and/or `completed` flag of a todo owned by the caller |
 | `DELETE` | `/todo/todos/:id` | Yes | Delete a todo owned by the caller |
+| `GET` | `/todo/users/:id` | Yes | Fetch the authenticated user's own profile |
+| `PUT` | `/todo/users/:id` | Yes | Update the authenticated user's own profile |
 
 ## Auth payload
 
@@ -75,6 +77,33 @@ The password hash is never included.
 
 `PUT /todo/todos/:id` accepts `{ "title": "Buy oat milk" }`, `{ "completed": true }`, or both. Success is **200** with the updated todo. `userId` and `listId` in the body are ignored. `DELETE /todo/todos/:id` success is **204** with an empty body. A non-numeric todo id is **400** `{ "message": "Todo id must be a number." }`. A missing or unowned todo is **404** `{ "message": "Todo with id=<id> not found." }`.
 
+`GET /todo/users/:id` returns **200** only when `:id` is the authenticated user's id. `PUT /todo/users/:id` updates that same row. Another user's id, or an id that is not this user, is **404** `{ "message": "User with id=<id> not found." }`. A non-numeric id is **400** `{ "message": "User id must be a number." }`. The password hash is never included. `users` has no timestamp columns.
+
+```json
+{
+  "id": 42,
+  "fName": "Jane",
+  "lName": "Doe",
+  "email": "jane@example.com",
+  "username": "jdoe",
+  "role": "worker"
+}
+```
+
+`PUT /todo/users/:id` body:
+
+```json
+{
+  "fName": "Jane",
+  "lName": "Doe",
+  "email": "jane@example.com",
+  "username": "jdoe",
+  "password": "newpassword123"
+}
+```
+
+`fName`, `lName`, `email`, and `username` are required and trimmed. `username` is stored lowercase. `password` is optional; omit it or send a blank value to keep the current hash. When `password` is non-blank it must be at least 8 characters and is bcrypt-hashed. `role` in the body is ignored. A duplicate username is **400** `{ "message": "Username is already taken." }`. A duplicate email is **400** `{ "message": "Email is already registered." }`.
+
 ## Errors
 
 `{ "message": "Human-readable explanation." }`
@@ -100,6 +129,13 @@ The password hash is never included.
 | 400 | `completed` is not a boolean | `Completed must be true or false.` |
 | 400 | Non-numeric todo id | `Todo id must be a number.` |
 | 404 | Todo missing or owned by someone else | `Todo with id=<id> not found.` |
+| 400 | Non-numeric user id | `User id must be a number.` |
+| 404 | Profile id is not the authenticated user | `User with id=<id> not found.` |
+| 400 | Profile update missing a required field | `First name is required.` / `Last name is required.` / `Email is required.` / `Username is required.` |
+| 400 | Profile email fails the shared pattern | `Enter a valid email address.` |
+| 400 | Profile password shorter than 8 characters | `Password must be at least 8 characters.` |
+| 400 | Profile username already stored for someone else | `Username is already taken.` |
+| 400 | Profile email already stored for someone else | `Email is already registered.` |
 
 ## Feature provenance
 
@@ -109,3 +145,4 @@ The password hash is never included.
 | `GET /todo/lists` auth gate | Feature 1 |
 | List create, rename, delete | Feature 2 |
 | Todo list, create, update, delete | Feature 3 |
+| Profile read and update | Feature 4 |
