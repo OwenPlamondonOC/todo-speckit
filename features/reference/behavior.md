@@ -54,6 +54,10 @@ They do **not** authorize new scope — implement only from `features/feature-*.
 | Todos for a list are returned incomplete first, then by `createdAt` ascending | Todo list query | Feature 3 |
 | Deleting a list deletes its todos | `List` hasMany `Todo` with `onDelete: CASCADE` | Feature 3 |
 | Each list row has an **Items** control that opens that list's items dialog. **+ Add Item**, edit, and delete run in nested dialogs. An empty list shows **No todos in this list yet.** Completed titles are struck through | `Dashboard.vue` | Feature 3 |
+| `dueDate` is optional on create and update. `null` means no due date. Dates are calendar-only (`YYYY-MM-DD` in the API, `DATEONLY` in the database). An invalid date is rejected and does not change the stored value | Todo controller | Feature 5 |
+| Sending `dueDate: null` on update clears the date. Omitting `dueDate` leaves the stored date unchanged | Todo update | Feature 5 |
+| A set due date is shown on the todo row as `Mon D, YYYY` (for example `Jul 15, 2026`). The add and edit dialogs include an optional date field. Clearing that field and saving removes the date | `Dashboard.vue` | Feature 5 |
+| An incomplete todo whose `dueDate` is before today in the browser's local calendar uses overdue styling (`text-error` on the date). Completed todos do not, even when the date is in the past. The API does not compute overdue | `Dashboard.vue` | Feature 5 |
 
 ## Feature provenance
 
@@ -62,3 +66,4 @@ They do **not** authorize new scope — implement only from `features/feature-*.
 | Registration, session, route guard | Feature 1 |
 | Private named lists and the lists dashboard | Feature 2 |
 | Private todo items inside a list | Feature 3 |
+| Optional todo due dates and overdue styling | Feature 5 |

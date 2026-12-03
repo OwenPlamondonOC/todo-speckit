@@ -373,7 +373,10 @@ describe("Feature 3 — Todo List Item Management", () => {
       clickButton("Save");
       await flushPromises();
 
-      expect(todoServices.updateTodo).toHaveBeenCalledWith(10, { title: "Buy oat milk" });
+      expect(todoServices.updateTodo).toHaveBeenCalledWith(10, {
+        title: "Buy oat milk",
+        dueDate: null,
+      });
       expect(document.body.textContent).toContain("Buy oat milk");
     });
 
@@ -393,6 +396,136 @@ describe("Feature 3 — Todo List Item Management", () => {
       expect(todoServices.deleteTodo).toHaveBeenCalledWith(10);
       expect(document.body.textContent).not.toContain("Buy milk");
       expect(document.body.textContent).toContain("No todos in this list yet.");
+    });
+  });
+});
+
+/**
+ * Feature 5 — Todo Due Date
+ * Spec: features/feature-5-todo-due-date.md
+ */
+function yesterdayValue() {
+  const date = new Date();
+  date.setDate(date.getDate() - 1);
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+function dueDateNode() {
+  return document.querySelector(".due-date");
+}
+
+describe("Feature 5 — Todo Due Date", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    Utils.setStore("user", session);
+    document.body.innerHTML = "";
+    todoServices.getLists.mockReset();
+    todoServices.createList.mockReset();
+    todoServices.updateList.mockReset();
+    todoServices.deleteList.mockReset();
+    todoServices.getTodos.mockReset();
+    todoServices.createTodo.mockReset();
+    todoServices.updateTodo.mockReset();
+    todoServices.deleteTodo.mockReset();
+    todoServices.getLists.mockResolvedValue({ data: [groceries] });
+    todoServices.getTodos.mockResolvedValue({ data: [] });
+  });
+
+  describe("US-5.1 — Set a due date when creating a todo", () => {
+    it("User adds a todo with a due date", async () => {
+      const dated = { ...milk, dueDate: "2026-07-15" };
+      todoServices.getTodos
+        .mockResolvedValueOnce({ data: [] })
+        .mockResolvedValueOnce({ data: [dated] });
+      todoServices.createTodo.mockResolvedValue({ status: 201, data: dated });
+
+      await mountDashboard();
+      await openItems("Groceries");
+      clickButton("+ Add Item");
+      await flushPromises();
+      await fillByLabel("Todo title", "Buy milk");
+      await fillByLabel("Due date", "2026-07-15");
+      clickButton("Add");
+      await flushPromises();
+
+      expect(todoServices.createTodo).toHaveBeenCalledWith(1, {
+        title: "Buy milk",
+        dueDate: "2026-07-15",
+      });
+      expect(dueDateNode().textContent).toContain("Jul 15, 2026");
+    });
+  });
+
+  describe("US-5.3 — Edit or clear a due date", () => {
+    it("User sets a due date when editing a todo", async () => {
+      const dated = { ...milk, dueDate: "2026-07-20" };
+      todoServices.getTodos
+        .mockResolvedValueOnce({ data: [milk] })
+        .mockResolvedValueOnce({ data: [dated] });
+      todoServices.updateTodo.mockResolvedValue({ status: 200, data: dated });
+
+      await mountDashboard();
+      await openItems("Groceries");
+      document.querySelector('[aria-label="Edit Buy milk"]').click();
+      await flushPromises();
+      await fillByLabel("Due date", "2026-07-20");
+      clickButton("Save");
+      await flushPromises();
+
+      expect(todoServices.updateTodo).toHaveBeenCalledWith(10, {
+        title: "Buy milk",
+        dueDate: "2026-07-20",
+      });
+      expect(dueDateNode().textContent).toContain("Jul 20, 2026");
+    });
+
+    it("User clears a due date when editing a todo", async () => {
+      const dated = { ...milk, dueDate: "2026-07-20" };
+      todoServices.getTodos
+        .mockResolvedValueOnce({ data: [dated] })
+        .mockResolvedValueOnce({ data: [milk] });
+      todoServices.updateTodo.mockResolvedValue({ status: 200, data: { ...milk, dueDate: null } });
+
+      await mountDashboard();
+      await openItems("Groceries");
+      expect(dueDateNode().textContent).toContain("Jul 20, 2026");
+      document.querySelector('[aria-label="Edit Buy milk"]').click();
+      await flushPromises();
+      await fillByLabel("Due date", "");
+      clickButton("Save");
+      await flushPromises();
+
+      expect(todoServices.updateTodo).toHaveBeenCalledWith(10, {
+        title: "Buy milk",
+        dueDate: null,
+      });
+      expect(dueDateNode()).toBeNull();
+    });
+  });
+
+  describe("US-5.4 — Spot overdue todos", () => {
+    it("Incomplete todo past due date is styled as overdue", async () => {
+      const overdue = { ...milk, completed: false, dueDate: yesterdayValue() };
+      todoServices.getTodos.mockResolvedValue({ data: [overdue] });
+
+      await mountDashboard();
+      await openItems("Groceries");
+
+      expect(dueDateNode()).toBeTruthy();
+      expect(dueDateNode().className).toContain("text-error");
+    });
+
+    it("Completed todo past due date is not styled as overdue", async () => {
+      const done = { ...milk, completed: true, dueDate: yesterdayValue() };
+      todoServices.getTodos.mockResolvedValue({ data: [done] });
+
+      await mountDashboard();
+      await openItems("Groceries");
+
+      expect(dueDateNode()).toBeTruthy();
+      expect(dueDateNode().className).not.toContain("text-error");
     });
   });
 });

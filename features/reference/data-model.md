@@ -1,6 +1,6 @@
 # Data Model Reference
 
-**Status:** Feature 1 user and session tables, the Feature 2 `lists` table, and the Feature 3 `todos` table are in force.
+**Status:** Feature 1 user and session tables, the Feature 2 `lists` table, and the Feature 3 `todos` table (including Feature 5 `dueDate`) are in force.
 
 ## Tables
 
@@ -48,6 +48,7 @@ No timestamp columns.
 | `listId` | INTEGER FK | Required; references `lists.id`; cascade when the list is deleted |
 | `title` | STRING(255) | Required; trimmed; max 255 characters |
 | `completed` | BOOLEAN | Required; default `false` |
+| `dueDate` | DATEONLY | Optional; calendar date `YYYY-MM-DD`; `null` when unset |
 | `userId` | INTEGER FK | Required; references `users.id`; set from the session on create |
 | `createdAt` | DATE | Sequelize timestamp |
 | `updatedAt` | DATE | Sequelize timestamp |
@@ -70,3 +71,4 @@ No timestamp columns.
 | `users`, `sessions` | Feature 1 |
 | `lists` | Feature 2 |
 | `todos` | Feature 3 |
+| Todo `dueDate` | Feature 5 |

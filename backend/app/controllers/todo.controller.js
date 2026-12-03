@@ -36,6 +36,39 @@ function titleError(title) {
   return null;
 }
 
+const DUE_DATE_ERROR = "Due date must be a valid date in YYYY-MM-DD format.";
+
+function isCalendarDate(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return false;
+  }
+
+  const [year, month, day] = value.split("-").map((part) => Number(part));
+  const date = new Date(Date.UTC(year, month - 1, day));
+
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+}
+
+function readDueDate(body) {
+  if (!Object.prototype.hasOwnProperty.call(body ?? {}, "dueDate")) {
+    return { present: false };
+  }
+
+  if (body.dueDate === null) {
+    return { present: true, value: null };
+  }
+
+  if (!isCalendarDate(body.dueDate)) {
+    return { present: true, error: DUE_DATE_ERROR };
+  }
+
+  return { present: true, value: body.dueDate };
+}
+
 exports.findAllForList = async (req, res) => {
   const listId = parseId(req.params.listId);
 
@@ -80,6 +113,12 @@ exports.create = async (req, res) => {
     return fail(res, 400, errorMessage);
   }
 
+  const dueDate = readDueDate(req.body);
+
+  if (dueDate.error) {
+    return fail(res, 400, dueDate.error);
+  }
+
   try {
     const list = await getAccessibleListOrNull(req, listId);
 
@@ -92,6 +131,7 @@ exports.create = async (req, res) => {
       listId,
       userId: req.user.id,
       completed: false,
+      dueDate: dueDate.present ? dueDate.value : null,
     });
 
     logger.debug(`Created todo id=${todo.id} for listId=${listId} userId=${req.user.id}`);
@@ -128,6 +168,16 @@ exports.update = async (req, res) => {
     }
 
     changes.completed = req.body.completed;
+  }
+
+  const dueDate = readDueDate(req.body);
+
+  if (dueDate.error) {
+    return fail(res, 400, dueDate.error);
+  }
+
+  if (dueDate.present) {
+    changes.dueDate = dueDate.value;
   }
 
   if (Object.keys(changes).length === 0) {
