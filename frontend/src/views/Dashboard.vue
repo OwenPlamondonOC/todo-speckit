@@ -29,11 +29,13 @@ const todoError = ref("");
 
 const addItemOpen = ref(false);
 const newTitle = ref("");
+const newDueDate = ref("");
 const addItemForm = ref(null);
 const creatingTodo = ref(false);
 
 const editItemOpen = ref(false);
 const editTitle = ref("");
+const editDueDate = ref("");
 const editItemForm = ref(null);
 const editingTodo = ref(null);
 const savingTodo = ref(false);
@@ -44,6 +46,45 @@ const deletingItem = ref(false);
 
 const nameRules = [(value) => !!value?.trim() || "List name is required."];
 const titleRules = [(value) => !!value?.trim() || "Todo title is required."];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+function isCalendarDate(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return false;
+  }
+
+  const [year, month, day] = value.split("-").map((part) => Number(part));
+  const date = new Date(year, month - 1, day);
+
+  return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
+}
+
+const dueDateRules = [
+  (value) =>
+    !value ||
+    isCalendarDate(value) ||
+    "Due date must be a valid date in YYYY-MM-DD format.",
+];
+
+function formatDueDate(value) {
+  const [year, month, day] = value.split("-").map((part) => Number(part));
+  return `${MONTHS[month - 1]} ${day}, ${year}`;
+}
+
+function isOverdue(todo) {
+  if (todo.completed || !todo.dueDate) {
+    return false;
+  }
+
+  const today = new Date();
+  const todayValue = [
+    today.getFullYear(),
+    String(today.getMonth() + 1).padStart(2, "0"),
+    String(today.getDate()).padStart(2, "0"),
+  ].join("-");
+
+  return todo.dueDate < todayValue;
+}
 
 async function loadLists() {
   loading.value = true;
@@ -160,6 +201,7 @@ async function openItems(list) {
 
 function openAddItem() {
   newTitle.value = "";
+  newDueDate.value = "";
   addItemOpen.value = true;
 }
 
@@ -174,7 +216,13 @@ async function createTodo() {
   todoError.value = "";
 
   try {
-    await todoServices.createTodo(itemsList.value.id, { title: newTitle.value.trim() });
+    const payload = { title: newTitle.value.trim() };
+
+    if (newDueDate.value) {
+      payload.dueDate = newDueDate.value;
+    }
+
+    await todoServices.createTodo(itemsList.value.id, payload);
     addItemOpen.value = false;
     await loadTodos();
   } catch (error) {
@@ -187,6 +235,7 @@ async function createTodo() {
 function openEditItem(todo) {
   editingTodo.value = todo;
   editTitle.value = todo.title;
+  editDueDate.value = todo.dueDate || "";
   editItemOpen.value = true;
 }
 
@@ -201,7 +250,10 @@ async function saveTodo() {
   todoError.value = "";
 
   try {
-    await todoServices.updateTodo(editingTodo.value.id, { title: editTitle.value.trim() });
+    await todoServices.updateTodo(editingTodo.value.id, {
+      title: editTitle.value.trim(),
+      dueDate: editDueDate.value || null,
+    });
     editItemOpen.value = false;
     await loadTodos();
   } catch (error) {
@@ -400,6 +452,11 @@ onMounted(loadLists);
               >
                 {{ todo.title }}
               </v-list-item-title>
+              <v-list-item-subtitle v-if="todo.dueDate">
+                <span class="due-date" :class="{ 'text-error': isOverdue(todo) }">
+                  {{ formatDueDate(todo.dueDate) }}
+                </span>
+              </v-list-item-subtitle>
               <template #append>
                 <v-btn
                   icon="mdi-pencil"
@@ -433,7 +490,19 @@ onMounted(loadLists);
         </v-card-item>
         <v-card-text>
           <v-form ref="addItemForm" @submit.prevent="createTodo">
-            <v-text-field v-model="newTitle" label="Todo title" :rules="titleRules" />
+            <v-row>
+              <v-col>
+                <v-text-field v-model="newTitle" label="Todo title" :rules="titleRules" />
+              </v-col>
+              <v-col>
+                <v-text-field
+                  v-model="newDueDate"
+                  label="Due date"
+                  type="date"
+                  :rules="dueDateRules"
+                />
+              </v-col>
+            </v-row>
           </v-form>
         </v-card-text>
         <v-card-actions>
@@ -459,7 +528,19 @@ onMounted(loadLists);
         </v-card-item>
         <v-card-text>
           <v-form ref="editItemForm" @submit.prevent="saveTodo">
-            <v-text-field v-model="editTitle" label="Todo title" :rules="titleRules" />
+            <v-row>
+              <v-col>
+                <v-text-field v-model="editTitle" label="Todo title" :rules="titleRules" />
+              </v-col>
+              <v-col>
+                <v-text-field
+                  v-model="editDueDate"
+                  label="Due date"
+                  type="date"
+                  :rules="dueDateRules"
+                />
+              </v-col>
+            </v-row>
           </v-form>
         </v-card-text>
         <v-card-actions>

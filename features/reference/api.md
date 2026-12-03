@@ -1,6 +1,6 @@
 # API Reference
 
-**Status:** Feature 1 auth, Feature 2 list CRUD, and Feature 3 todo items are in force.
+**Status:** Feature 1 auth, Feature 2 list CRUD, Feature 3 todo items, and Feature 5 optional due dates are in force.
 
 Base path: `/todo` (see `backend/server.js`). Authenticated routes require `Authorization: Bearer <token>`.
 
@@ -17,8 +17,8 @@ Base path: `/todo` (see `backend/server.js`). Authenticated routes require `Auth
 | `PUT` | `/todo/lists/:listId` | Yes | Rename a list owned by the caller |
 | `DELETE` | `/todo/lists/:listId` | Yes | Delete a list owned by the caller; todos in that list are deleted with it |
 | `GET` | `/todo/lists/:listId/todos` | Yes | Todos in a list owned by the caller |
-| `POST` | `/todo/lists/:listId/todos` | Yes | Add a todo to a list owned by the caller |
-| `PUT` | `/todo/todos/:id` | Yes | Update the title and/or `completed` flag of a todo owned by the caller |
+| `POST` | `/todo/lists/:listId/todos` | Yes | Add a todo to a list owned by the caller; optional `dueDate` |
+| `PUT` | `/todo/todos/:id` | Yes | Update title, `completed`, and/or `dueDate` on a todo owned by the caller |
 | `DELETE` | `/todo/todos/:id` | Yes | Delete a todo owned by the caller |
 
 ## Auth payload
@@ -59,7 +59,7 @@ The password hash is never included.
 
 `GET /todo/lists/:listId/todos` returns **200** and a JSON array of that list's todos for the caller, ordered with incomplete todos first and then `createdAt` ascending. A missing or unowned list is **404** `{ "message": "List with id=<id> not found." }`.
 
-`POST /todo/lists/:listId/todos` body is `{ "title": "Buy milk" }`. Any `userId` or `listId` in the body is ignored. `completed` is stored as `false`. Success is **201** with the todo object. The title is trimmed. An empty title is **400** `{ "message": "Todo title is required." }`. A title longer than 255 characters is **400** `{ "message": "Todo title must be 255 characters or fewer." }`.
+`POST /todo/lists/:listId/todos` body is `{ "title": "Buy milk", "dueDate": "2026-07-15" }`. `dueDate` is optional. Omit it or send `null` to store no due date. Any `userId` or `listId` in the body is ignored. `completed` is stored as `false`. Success is **201** with the todo object. The title is trimmed. An empty title is **400** `{ "message": "Todo title is required." }`. A title longer than 255 characters is **400** `{ "message": "Todo title must be 255 characters or fewer." }`. A `dueDate` that is not a real calendar date in `YYYY-MM-DD` is **400** `{ "message": "Due date must be a valid date in YYYY-MM-DD format." }`.
 
 ```json
 {
@@ -67,13 +67,16 @@ The password hash is never included.
   "listId": 1,
   "title": "Buy milk",
   "completed": false,
+  "dueDate": "2026-07-15",
   "userId": 42,
   "createdAt": "2026-07-02T12:05:00.000Z",
   "updatedAt": "2026-07-02T12:05:00.000Z"
 }
 ```
 
-`PUT /todo/todos/:id` accepts `{ "title": "Buy oat milk" }`, `{ "completed": true }`, or both. Success is **200** with the updated todo. `userId` and `listId` in the body are ignored. `DELETE /todo/todos/:id` success is **204** with an empty body. A non-numeric todo id is **400** `{ "message": "Todo id must be a number." }`. A missing or unowned todo is **404** `{ "message": "Todo with id=<id> not found." }`.
+`dueDate` is `null` when the todo has no due date. `GET /todo/lists/:listId/todos` includes `dueDate` on each todo. Sort order is unchanged: incomplete first, then `createdAt` ascending.
+
+`PUT /todo/todos/:id` accepts any combination of `{ "title": "Buy oat milk" }`, `{ "completed": true }`, and `{ "dueDate": "2026-07-20" }`. `{ "dueDate": null }` clears the due date. Omitting `dueDate` leaves the stored date unchanged. Success is **200** with the updated todo. `userId` and `listId` in the body are ignored. `DELETE /todo/todos/:id` success is **204** with an empty body. A non-numeric todo id is **400** `{ "message": "Todo id must be a number." }`. A missing or unowned todo is **404** `{ "message": "Todo with id=<id> not found." }`. An invalid `dueDate` is **400** with the same message as create, and the stored date is unchanged.
 
 ## Errors
 
@@ -98,6 +101,7 @@ The password hash is never included.
 | 400 | Todo title longer than 255 characters | `Todo title must be 255 characters or fewer.` |
 | 400 | Todo update without title or completed | `Todo title or completed status is required.` |
 | 400 | `completed` is not a boolean | `Completed must be true or false.` |
+| 400 | `dueDate` is not a calendar date `YYYY-MM-DD` | `Due date must be a valid date in YYYY-MM-DD format.` |
 | 400 | Non-numeric todo id | `Todo id must be a number.` |
 | 404 | Todo missing or owned by someone else | `Todo with id=<id> not found.` |
 
@@ -109,3 +113,4 @@ The password hash is never included.
 | `GET /todo/lists` auth gate | Feature 1 |
 | List create, rename, delete | Feature 2 |
 | Todo list, create, update, delete | Feature 3 |
+| Todo `dueDate` on create, update, and list | Feature 5 |

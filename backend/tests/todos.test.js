@@ -51,10 +51,6 @@ describe("Feature 3 — Todo List Item Management", () => {
     await syncTestDatabase();
   });
 
-  afterAll(async () => {
-    await db.sequelize.close();
-  });
-
   describe("US-3.1 — Add tasks to a list", () => {
     it("User adds a todo to a list via dialog", async () => {
       const user = await register(userA);
@@ -325,4 +321,153 @@ describe("Feature 3 — Todo List Item Management", () => {
       expect(again.body.message).not.toMatch(/Buy milk|Buy eggs/);
     });
   });
+});
+
+/**
+ * Feature 5 — Todo Due Date
+ * Spec: features/feature-5-todo-due-date.md
+ */
+describe("Feature 5 — Todo Due Date", () => {
+  beforeEach(async () => {
+    await syncTestDatabase();
+  });
+
+  describe("US-5.1 — Set a due date when creating a todo", () => {
+    it("User adds a todo with a due date", async () => {
+      const user = await register(userA);
+      const list = await createList(user.token, "Groceries");
+      const response = await createTodo(user.token, list.id, "Buy milk", {
+        dueDate: "2026-07-15",
+      });
+
+      expect(response.status).toBe(201);
+      expect(response.body.dueDate).toBe("2026-07-15");
+      expect(response.body.title).toBe("Buy milk");
+
+      const listed = await request(app)
+        .get(`/todo/lists/${list.id}/todos`)
+        .set(auth(user.token));
+      expect(listed.status).toBe(200);
+      expect(listed.body[0].dueDate).toBe("2026-07-15");
+    });
+
+    it("User adds a todo without a due date", async () => {
+      const user = await register(userA);
+      const list = await createList(user.token, "Groceries");
+      const response = await createTodo(user.token, list.id, "Buy milk");
+
+      expect(response.status).toBe(201);
+      expect(response.body.dueDate).toBeNull();
+
+      const stored = await db.todo.findByPk(response.body.id);
+      expect(stored.dueDate).toBeNull();
+    });
+
+    it("API rejects an invalid due date on create", async () => {
+      const user = await register(userA);
+      const list = await createList(user.token, "Groceries");
+      const response = await createTodo(user.token, list.id, "Task", {
+        dueDate: "not-a-date",
+      });
+
+      expect(response.status).toBe(400);
+      expect(response.body).toEqual({
+        message: "Due date must be a valid date in YYYY-MM-DD format.",
+      });
+
+      const stored = await db.todo.findAll();
+      expect(stored).toHaveLength(0);
+    });
+  });
+
+  describe("US-5.3 — Edit or clear a due date", () => {
+    it("User sets a due date when editing a todo", async () => {
+      const user = await register(userA);
+      const list = await createList(user.token, "Groceries");
+      const created = await createTodo(user.token, list.id, "Buy milk");
+
+      const response = await request(app)
+        .put(`/todo/todos/${created.body.id}`)
+        .set(auth(user.token))
+        .send({ dueDate: "2026-07-20" });
+
+      expect(response.status).toBe(200);
+      expect(response.body.dueDate).toBe("2026-07-20");
+
+      const titleOnly = await request(app)
+        .put(`/todo/todos/${created.body.id}`)
+        .set(auth(user.token))
+        .send({ title: "Buy oat milk" });
+
+      expect(titleOnly.status).toBe(200);
+      expect(titleOnly.body.title).toBe("Buy oat milk");
+      expect(titleOnly.body.dueDate).toBe("2026-07-20");
+    });
+
+    it("User clears a due date when editing a todo", async () => {
+      const user = await register(userA);
+      const list = await createList(user.token, "Groceries");
+      const created = await createTodo(user.token, list.id, "Buy milk", {
+        dueDate: "2026-07-20",
+      });
+
+      const response = await request(app)
+        .put(`/todo/todos/${created.body.id}`)
+        .set(auth(user.token))
+        .send({ dueDate: null });
+
+      expect(response.status).toBe(200);
+      expect(response.body.dueDate).toBeNull();
+
+      const stored = await db.todo.findByPk(created.body.id);
+      expect(stored.dueDate).toBeNull();
+    });
+
+    it("API rejects an invalid due date on update", async () => {
+      const user = await register(userA);
+      const list = await createList(user.token, "Groceries");
+      const created = await createTodo(user.token, list.id, "Buy milk", {
+        dueDate: "2026-07-15",
+      });
+
+      const response = await request(app)
+        .put(`/todo/todos/${created.body.id}`)
+        .set(auth(user.token))
+        .send({ dueDate: "2026-99-99" });
+
+      expect(response.status).toBe(400);
+      expect(response.body).toEqual({
+        message: "Due date must be a valid date in YYYY-MM-DD format.",
+      });
+
+      const stored = await db.todo.findByPk(created.body.id);
+      expect(stored.dueDate).toBe("2026-07-15");
+    });
+
+    it("User cannot set due date on another user's todo", async () => {
+      const user = await register(userA);
+      const other = await register(userB);
+      const secret = await createList(other.token, "Secret");
+      const created = await createTodo(other.token, secret.id, "Buy milk", {
+        dueDate: "2026-07-01",
+      });
+
+      const response = await request(app)
+        .put(`/todo/todos/${created.body.id}`)
+        .set(auth(user.token))
+        .send({ dueDate: "2026-07-15" });
+
+      expect(response.status).toBe(404);
+      expect(response.body).toEqual({
+        message: `Todo with id=${created.body.id} not found.`,
+      });
+
+      const stored = await db.todo.findByPk(created.body.id);
+      expect(stored.dueDate).toBe("2026-07-01");
+    });
+  });
+});
+
+afterAll(async () => {
+  await db.sequelize.close();
 });
