@@ -1,6 +1,6 @@
 # Data Model Reference
 
-**Status:** Feature 1 user and session tables and the Feature 2 `lists` table are in force.
+**Status:** Feature 1 user and session tables, the Feature 2 `lists` table, and the Feature 3 `todos` table are in force.
 
 ## Tables
 
@@ -40,12 +40,28 @@ No timestamp columns.
 | `createdAt` | DATE | Sequelize timestamp |
 | `updatedAt` | DATE | Sequelize timestamp |
 
+### `todos`
+
+| Field | Type | Rules |
+|-------|------|-------|
+| `id` | INTEGER PK | Auto-increment |
+| `listId` | INTEGER FK | Required; references `lists.id`; cascade when the list is deleted |
+| `title` | STRING(255) | Required; trimmed; max 255 characters |
+| `completed` | BOOLEAN | Required; default `false` |
+| `userId` | INTEGER FK | Required; references `users.id`; set from the session on create |
+| `createdAt` | DATE | Sequelize timestamp |
+| `updatedAt` | DATE | Sequelize timestamp |
+
 ## Associations
 
 - `User` hasMany `Session` through `sessions.userId`
 - `Session` belongsTo `User`
 - `User` hasMany `List` through `lists.userId`
 - `List` belongsTo `User`
+- `List` hasMany `Todo` through `todos.listId`, `onDelete: CASCADE`
+- `Todo` belongsTo `List`
+- `User` hasMany `Todo` through `todos.userId`
+- `Todo` belongsTo `User`
 
 ## Feature provenance
 
@@ -53,3 +69,4 @@ No timestamp columns.
 |------|------------|
 | `users`, `sessions` | Feature 1 |
 | `lists` | Feature 2 |
+| `todos` | Feature 3 |
