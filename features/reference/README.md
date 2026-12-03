@@ -30,3 +30,4 @@ They do **not** authorize new scope — implement only from `features/feature-*.
 | Area | Introduced |
 |------|------------|
 | Auth, sessions, protected home | Feature 1 |
+| Named private lists and the lists dashboard | Feature 2 |

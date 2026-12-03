@@ -35,4 +35,12 @@ export async function authenticate(req, res, next) {
     logger.error(`Authentication failed: ${error.message}`);
     return unauthorized(res, "Unauthorized! Session expired or invalid.");
   }
-};
+}
+
+export async function getAccessibleListOrNull(req, listId) {
+  const row = await db.list.findOne({
+    where: { id: listId, userId: req.user.id },
+  });
+
+  return row ?? null;
+}
