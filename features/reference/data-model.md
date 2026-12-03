@@ -1,6 +1,6 @@
 # Data Model Reference
 
-**Status:** Feature 1 user and session tables are in force.
+**Status:** Feature 1 user and session tables and the Feature 2 `lists` table are in force.
 
 ## Tables
 
@@ -30,13 +30,26 @@ No timestamp columns.
 
 No timestamp columns.
 
+### `lists`
+
+| Field | Type | Rules |
+|-------|------|-------|
+| `id` | INTEGER PK | Auto-increment |
+| `name` | STRING(100) | Required; trimmed; max 100 characters |
+| `userId` | INTEGER FK | Required; references `users.id`; set from the session on create |
+| `createdAt` | DATE | Sequelize timestamp |
+| `updatedAt` | DATE | Sequelize timestamp |
+
 ## Associations
 
 - `User` hasMany `Session` through `sessions.userId`
 - `Session` belongsTo `User`
+- `User` hasMany `List` through `lists.userId`
+- `List` belongsTo `User`
 
 ## Feature provenance
 
 | Area | Introduced |
 |------|------------|
 | `users`, `sessions` | Feature 1 |
+| `lists` | Feature 2 |

@@ -28,14 +28,24 @@ They do **not** authorize new scope — implement only from `features/feature-*.
 | Login reuses a non-expired session for that user | `issueSession` | Feature 1 |
 | Client sends `Authorization: Bearer <token>` and stores the auth payload in `localStorage` key `user` | Axios interceptor; login and register views | Feature 1 |
 | Missing, expired, or unknown token → `401` and the client clears `user` and opens login | `authenticate`; Axios response interceptor | Feature 1 |
-| Logout clears the session token, removes `user`, and opens login | Logout controller; Home **Sign out** | Feature 1 |
+| Logout clears the session token, removes `user`, and opens login | Logout controller; MenuBar **Sign out** | Feature 1 |
 | Login and register are public. Every other route requires a session | Router `beforeEach` | Feature 1 |
 | A signed-in user who opens login is sent home | Router `beforeEach` | Feature 1 |
-| Feature 1 has no `MenuBar`. Home shows the user's first name and a **Sign out** button | `Home.vue` | Feature 1 |
-| `GET /todo/lists` requires a session and returns only that user's lists (none until Feature 2) | `authenticate` + list controller | Feature 1 |
+| `MenuBar` shows the signed-in user's name and **Sign out**, and is hidden on login and register | `App.vue`, `MenuBar.vue` | Feature 2 |
+
+## Lists
+
+| Rule | Enforcement | Introduced |
+|------|-------------|------------|
+| A list belongs to one user for its lifetime. Create sets `userId` from the session and ignores a body `userId` | List controller | Feature 2 |
+| Reads, renames, and deletes include `userId` from the session. Another user's list is `404`, never `403` | `getAccessibleListOrNull` | Feature 2 |
+| List names are trimmed. Empty names are rejected. Names longer than 100 characters are rejected | List controller; dashboard dialogs block an empty name before the request | Feature 2 |
+| `GET /todo/lists` returns only the caller's lists, ordered alphabetically by name | List controller | Feature 2 |
+| The home route is one lists view: **My Lists**, **+ New List**, and edit and delete actions on each row. An empty account sees **No lists yet. Create your first list.** | `Dashboard.vue` | Feature 2 |
 
 ## Feature provenance
 
 | Area | Introduced |
 |------|------------|
 | Registration, session, route guard | Feature 1 |
+| Private named lists and the lists dashboard | Feature 2 |
